@@ -2,6 +2,7 @@ enchant();
 
 window.onload = function () {
 	const game = new Game(400, 500);  				//画面サイズを400*500にする。（このサイズだとスマホでも快適なのでおススメ）
+	game.fps = 60;									//動きを滑らかにするため60fpsにする（1フレームの進みは半分にして速さは同じ）
 
 	/////////////////////////////////////////////////
 	//ゲーム開始前に必要な画像・音を読み込む部分
@@ -60,6 +61,11 @@ window.onload = function () {
 		let theta = 0;
 		let theta2 = 0;
 		let size = 1;
+
+		//得点計算：大きさ0.5で0点、1.10で100点。100点で頭打ち
+		const calcScore = function () {
+			return Math.min(100, Math.round((size - 0.5) / 0.6 * 100));
+		};
 
 		//グローバル変数終わり
 		/////////////////////////////////////////////////
@@ -154,34 +160,42 @@ window.onload = function () {
 				state = 1;							//ゲームスタート状態に移行
 			}
 			if (state == 1) {							//ゲームスタート　プリンの大きさが変わる
-				theta += 1.6*Math.PI;
+				theta += 0.8*Math.PI;
 				size = 1 + Math.sin(theta / 60.8) * 0.5;　　　　　　　　　　　　　　　　//プリンのサイズをつかさどる関数
 				purinImg.tl.scaleTo(size,size,0);　　　　　　　　　　　　　　　　　　　//プリンのサイズを変更
 				//purinImg.x = 170 - Math.sin(theta / 90) * 0.5;						//プリンのｘ座標を指定
 				//purinImg.y = 370 - Math.sin(theta / 90) * 0.5;						//プリンのy座標を指定				
 			}
 			if (state == 2) {							//プリンが左右に移動
-				theta2 += 1.6*Math.PI;
+				theta2 += 0.8*Math.PI;
 				purinImg.x = 170 + Math.sin(theta2 / 70.4) * 100; // x座標を振幅100pxのサイン波で移動				
 			}
 			if (state == 3) {							//プリンが飛んでいく
-				purinImg.y += -10;				
+				purinImg.y += -5;				
 			}
 
 			//ゲームオーバー判定
 			if (purinImg.y <= -100) {						//画面上端にプリンが到達してしまったら
+				//失敗理由のフィードバック（あとどれくらいかは出さない）
+				if (size > 1.2) {
+					FailText.text = "大きすぎた！";
+				} else if (purinImg.x < 124 + 40*size) {
+					FailText.text = "左にずれた！";
+				} else if (purinImg.x > 220 - 40*size) {
+					FailText.text = "右にずれた！";
+				}
 				game.popScene();					　　　　//mainSceneシーンを外す
 				game.pushScene(endScene);				　　//endSceneシーンを読み込ませる
 
 			}
 
 			//クリア判定
-			if (140 + 30*size <= purinImg.x && purinImg.x <= 204 - 30*size &&  purinImg.y <= 184) {		//プリンが舞の口の高さに到達
+			if (124 + 40*size <= purinImg.x && purinImg.x <= 220 - 40*size &&  purinImg.y <= 184) {		//プリンが舞の口の高さに到達
 				purinImg.y = 100
 				game.popScene();					//mainSceneシーンを外す
 				game.pushScene(endScene2);				//endSceneシーンを読み込ませる
 				//ゲームオーバー後のテキスト表示
-				ClearText.text = "あなたの記録：" + (Math.round(200*size-100)) + "点";				//テキストに文字表示 
+				ClearText.text = "あなたの記録：" + calcScore() + "点";				//テキストに文字表示 
 			}
 
 		};
@@ -196,6 +210,15 @@ window.onload = function () {
 		gameoverImg.moveTo(0, 0);							//位置
 		gameoverImg.image = game.assets[gameoverImgUrl];	//読み込む画像の相対パスを指定。　事前にgame.preloadしてないと呼び出せない
 		endScene.addChild(gameoverImg);						//endSceneにこの画像を貼り付ける
+
+		//失敗理由テキスト
+		const FailText = new Label();
+		FailText.font = "bold 28px Meiryo";
+		FailText.color = 'rgba(0,0,0,1)';
+		FailText.width = 400;
+		FailText.textAlign = "center";
+		FailText.moveTo(0, 400);
+		endScene.addChild(FailText);
 
 		//CLEAR画面
 		const endScene2 = new Scene();
@@ -249,9 +272,9 @@ window.onload = function () {
 		tweetBtn.ontouchend = function () {				//S_Tweetボタンをタッチした（タッチして離した）時にこの中の内容を実行する
 			//ツイートＡＰＩに送信
 			//結果ツイート時にURLを貼るため、このゲームのURLをここに記入してURLがツイート画面に反映されるようにエンコードする
-			const url = encodeURI("https://shishidonagi.github.io/");
+			const url = encodeURI("https://shishidonagi.github.io/mai_pudding/");
 			window.open("http://twitter.com/intent/tweet?text=私が舞ちゃんに食べさせたプリンの大きさは"
-			 + (Math.round(200*size-100)) + "点%0a" + url + "%0a&hashtags=舞ちゃんにプリンを食べさせるゲーム&url=");
+			 + calcScore() + "点%0a" + url + "%0a&hashtags=舞ちゃんにプリンを食べさせるゲーム&url=");
 		};
 
 	};
